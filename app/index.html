@@ -207,6 +207,17 @@ nav.tabs{bottom:calc(12px + env(safe-area-inset-bottom))}
 label.li{cursor:pointer}
 #print{display:none}
 @media print{body{overflow:visible;background:#fff}html,body{height:auto}body>*:not(#print){display:none!important}#print{display:block!important;background:#fff;color:#111;font:12px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;padding:0}#print .rl{border-top:1px solid #ddd}}
+.sh,.sr{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 50px;gap:8px;align-items:center}
+.sh{font-size:11px;color:var(--dim);margin:12px 0 6px;text-align:center}
+.sr{margin-bottom:6px}.sr input{min-height:44px;text-align:center;padding:6px;font-weight:600}
+.si{color:var(--mute);text-align:center;font-weight:600}
+.ck{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-weight:700;cursor:pointer;font-size:15px}
+.ck.on{background:var(--acc);color:#04140f;border-color:var(--acc)}.ck.pr{background:#ffd166;border-color:#ffd166}
+.sr.dn input{border-color:#174a3e;background:#0a1c18}
+.tile .s{color:var(--mute);font-weight:400}
+.hm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:340px}.hm i{aspect-ratio:1;border-radius:5px;display:block}.hm i.e{visibility:hidden}.hm .hh{font-size:10px;color:var(--dim);text-align:center}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px}.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0}.bb{width:100%;border-radius:6px}.bv{font-size:11px}.bl{font-size:9px;color:var(--dim);white-space:nowrap;overflow:hidden}
+.seg button{font-size:12.5px}
 </style>
 </head>
 <body>
