@@ -48,6 +48,8 @@ const MK=[
  ['Stoffwechsel','glu','Nüchternblutzucker','mg/dl',70,99,'Blutzucker nach mindestens 8 Stunden ohne Nahrung.'],
  ['Hormone','tsh','TSH','mU/l',.4,4,'Steuerhormon der Schilddrüse.'],
  ['Hormone','tt','Testosteron gesamt','ng/dl',264,916,'Wichtigstes männliches Sexualhormon, schwankt im Tagesverlauf (morgens am höchsten). Referenzbereiche unterscheiden sich stark nach Geschlecht und Labor.'],
+ ['Hormone','ft','Freies Testosteron','pg/ml',46,224,'Anteil des Testosterons, der nicht an Eiweiße gebunden ist und direkt wirken kann. Wird gemessen oder aus Gesamt-Testosteron, SHBG und Albumin berechnet. Einheit und Referenzbereich unterscheiden sich stark je nach Labor (z. B. pg/ml, pmol/l oder ng/dl), deshalb immer die Angaben vom eigenen Befund übernehmen.'],
+ ['Hormone','shbg','SHBG','nmol/l',18,54,'Transporteiweiß, das Sexualhormone im Blut bindet. Bestimmt mit, wie viel Testosteron frei verfügbar ist. Verändert sich u. a. mit Alter, Schilddrüse, Leber und Körpergewicht.'],
  ['Vitamine','vd','Vitamin D (25-OH)','ng/ml',30,100,'Speicherform von Vitamin D, abhängig von Sonnenlicht und Jahreszeit.'],
  ['Vitamine','b12','Vitamin B12','pg/ml',200,900,'Wichtig für Blutbildung und Nerven.'],
  ['Entzündung','crp','CRP','mg/l',null,5,'Entzündungsmarker, steigt bei Infekten oder nach starker Belastung.']
@@ -371,12 +373,13 @@ function editIntake(id){const nw=id==='new',x=nw?{n:'',amt:'',unit:'g',c:'Supple
  sheet(`<h2>${nw?'Neue Einnahme':esc(x.n)}</h2><p class="note" style="margin:4px 0 14px">Du trägst selbst ein, was du dokumentieren willst.</p>
  <label class="field"><span>Name</span><input id="iN" value="${esc(x.n)}" placeholder="z. B. Magnesium"></label>
  <div class="f2"><label class="field"><span>Menge</span><input id="iA" value="${esc(x.amt)}" inputmode="decimal" placeholder="z. B. 300"></label><label class="field"><span>Einheit</span><select id="iU">${UNITS.map(u=>`<option ${u===x.unit?'selected':''}>${u}</option>`).join('')}</select></label></div>
+ <div class="field"><span>Form</span><div>${['Oral','Injektion','Topisch','Inhalativ','Sonstige'].map(o=>`<button class="chip fchip ${o===(x.form||'Oral')?'on':''}" data-a="pickForm" data-v="${o}">${o==='Injektion'?'Injektion / Spritze':o==='Topisch'?'Topisch (Creme/Gel)':o}</button>`).join('')}</div></div>
  <div class="card" style="background:var(--card2)"><div class="row"><b class="grow" style="display:flex;align-items:center;gap:8px">${ic('bell',18)} Erinnerung</b><button class="sw ${r.on?'on':''}" id="rOn" data-a="swTog" aria-label="Erinnerung an oder aus"></button></div>
  <div id="rBox" style="opacity:${r.on?1:.4};margin-top:12px"><div class="field"><span>Uhrzeiten</span><div id="rT">${r.t.map(tChip).join('')}</div><div class="row" style="gap:8px"><input type="time" id="rNew" value="20:00" style="flex:1"><button class="btn sm" data-a="rtAdd">+ Uhrzeit</button></div></div>
  <div class="field"><span>Tage</span><div>${[1,2,3,4,5,6,0].map(d=>`<button class="chip day ${r.d.includes(d)?'on':''}" data-a="tog" data-day="${d}" style="min-width:38px;justify-content:center;padding:0 6px;margin-right:3px">${WD.substr(d*2,2)}</button>`).join('')}</div></div>
  <label class="field" style="margin:0"><span>Hinweis</span><select id="rMeal">${['egal','vor dem Essen','zum Essen','nach dem Essen'].map(o=>`<option ${o===r.meal?'selected':''}>${o}</option>`).join('')}</select></label></div></div>
- <details style="margin:4px 0 16px"><summary class="link">Weitere Angaben (Form, Kategorie, Zeitraum, Notiz)</summary><div style="margin-top:12px">
- <div class="f2"><label class="field"><span>Form</span><select id="iF">${['Oral','Injektion','Topisch','Inhalativ','Sonstige'].map(o=>`<option ${o===x.form?'selected':''}>${o}</option>`).join('')}</select></label><label class="field"><span>Kategorie</span><select id="iC">${['Supplement','Medikament','Sonstiges'].map(o=>`<option ${o===x.c?'selected':''}>${o}</option>`).join('')}</select></label>
+ <details style="margin:4px 0 16px"><summary class="link">Weitere Angaben (Kategorie, Zeitraum, Notiz)</summary><div style="margin-top:12px">
+ <div class="f2"><label class="field"><span>Kategorie</span><select id="iC">${['Supplement','Medikament','Sonstiges'].map(o=>`<option ${o===x.c?'selected':''}>${o}</option>`).join('')}</select></label>
  <label class="field"><span>Beginn</span><input type="date" id="iD" value="${x.from}"></label><label class="field"><span>Ende (optional)</span><input type="date" id="iE" value="${x.to||''}"></label></div>
  <label class="field"><span>Notiz</span><textarea id="iNo">${esc(x.note)}</textarea></label></div></details>
  <button class="btn pri block" data-a="saveIntake" data-v="${id}">Speichern</button>
@@ -470,10 +473,11 @@ const A={
  rtAdd:()=>{const t=$('#rNew').value;if(!t||document.querySelector(`#rT [data-t="${t}"]`))return;$('#rT').insertAdjacentHTML('beforeend',tChip(t))},
  rtDel:(v,el)=>el.parentElement.remove(),
  swTog:(v,el)=>{el.classList.toggle('on');$('#rBox').style.opacity=el.classList.contains('on')?1:.4},
+ pickForm:(v,el)=>$$('.fchip').forEach(b=>b.classList.toggle('on',b===el)),
  saveIntake:v=>{const n=$('#iN').value.trim();if(!n){toast('Bitte einen Namen eingeben');return}
   const on=$('#rOn').classList.contains('on'),t=$$('#rT [data-t]').map(e=>e.dataset.t).sort(),d=$$('.chip.day.on').map(e=>+e.dataset.day);
   if(on&&(!t.length||!d.length)){toast('Bitte Uhrzeit und Tage wählen');return}
-  const f={n,amt:$('#iA').value.trim(),unit:$('#iU').value,c:$('#iC').value,form:$('#iF').value,from:$('#iD').value||today(),to:$('#iE').value||'',note:$('#iNo').value.trim(),rem:{on,t,d,meal:$('#rMeal').value}};
+  const f={n,amt:$('#iA').value.trim(),unit:$('#iU').value,c:$('#iC').value,form:(document.querySelector('.fchip.on')||{dataset:{v:'Oral'}}).dataset.v,from:$('#iD').value||today(),to:$('#iE').value||'',note:$('#iNo').value.trim(),rem:{on,t,d,meal:$('#rMeal').value}};
   if(v==='new'){D.intakes.unshift({id:uid(),created:today(),...f});addLog(n,amtTxt(f)+' · angelegt')}else Object.assign(D.intakes.find(i=>i.id===v),f);
   save();close();toast(on?'Gespeichert · Erinnerung '+t.join(', '):'Gespeichert');render();checkReminders();pushSync()},
  endIntake:v=>{const x=D.intakes.find(i=>i.id===v);const y=new Date(Date.now()-864e5);x.to=isoD(y);if(x.rem)x.rem.on=false;save();close();toast('Einnahme beendet');render();pushSync()},
@@ -496,8 +500,9 @@ const A={
  addLab:()=>{labRows=0;sheet(`<h2>Blutwerte eintragen</h2><p class="note" style="margin:4px 0 14px">Übertrag die Werte von deinem Befund. Die Referenz ist vorausgefüllt, bitte mit dem Bereich deines Labors abgleichen.</p>
   <div class="f2"><label class="field"><span>Datum der Blutabnahme</span><input type="date" id="lD" value="${today()}"></label><label class="field"><span>Labor / Praxis (optional)</span><input id="lL" placeholder="z. B. Hausarzt"></label></div>
   <div id="lRows">${['hkt','ldl','hdl','alt','krea','vd'].map(labRow).join('')}</div>
-  <button class="btn block" data-a="lrAdd" style="margin-bottom:10px">${ic('plus',16)} Weiteren Wert</button>
+  <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn grow" data-a="lrAdd">${ic('plus',16)} Wert aus Liste</button><button class="btn grow" data-a="lrCustom">${ic('plus',16)} Eigener Wert</button></div>
   <button class="btn pri block" data-a="saveLab">Prüfen & speichern</button><p class="note" style="margin-top:10px">Leere Zeilen werden ignoriert.</p>`);bindLabRows()},
+ lrCustom:()=>{$('#lRows').insertAdjacentHTML('beforeend',labRow('custom'));bindLabRows()},
  lrAdd:()=>{$('#lRows').insertAdjacentHTML('beforeend',labRow('tg'));bindLabRows()},
  lrDel:(v,el)=>el.closest('.lr').remove(),
  saveLab:()=>{const vals=[];let bad=false;$$('.lr').forEach(c=>{const k=c.querySelector('.lk').value,v=num(c.querySelector('.lv').value);if(v==null)return;const m=mk(k),n=k==='custom'?c.querySelector('.lc').value.trim():m.n;if(!n){bad=true;return}
