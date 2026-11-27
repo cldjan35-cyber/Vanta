@@ -1,0 +1,17 @@
+{
+ "name": "Vanta – Health & Performance",
+ "short_name": "Vanta",
+ "description": "Einnahmen mit Erinnerung, Blutwerte, Blutdruck, Tagebuch und Fortschritt.",
+ "lang": "de",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#07090a",
+ "theme_color": "#07090a",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}

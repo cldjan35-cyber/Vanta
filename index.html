@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090a">
+<title>Vanta – App herunterladen</title>
+<meta name="description" content="Vanta: Einnahmen mit Erinnerung, Blutwerte, Blutdruck, Tagebuch und Trainingsfortschritt. Testversion für iPhone und Android.">
+<link rel="icon" href="app/icon-192.png">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<style>
+/* VOICE: ruhig, selbstbewusst, premium – wie eine App-Store-Seite eines Health-Startups
+   IDEA: das Handy ist das Produkt; die Seite ist der Weg aufs Handy
+   PICTURE: ein gezeichnetes Smartphone mit dem echten Home-Screen der App
+   COLOUR and TYPE: fast schwarz, Anthrazit, Türkis-Akzent wie in der App; Systemschrift
+   LAYOUT: Hero mit Titel + Handy, dann Installation nach Gerät, Funktionen, Hinweise */
+:root{color-scheme:dark;--bg:#07090a;--card:#121517;--card2:#181c1f;--line:#23292d;--ink:#eef3f2;--mute:#8b979c;--dim:#5c676c;--acc:#2ef2c4;--hi:#ff5d6c;--lo:#ffb547}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;letter-spacing:-.025em;margin:0;line-height:1.08}
+h1{font-size:clamp(36px,6vw,58px);font-weight:700;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;text-wrap:balance}
+h3{font-size:17px;font-weight:600}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 max(5vw,18px)}
+header{display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top)) 0 0}
+header b{font-size:18px}
+header .sp{flex:1}
+.pill{font-size:12px;color:var(--lo);border:1px solid #4a3a1c;background:#1d170b;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding:56px 0 72px;position:relative}
+.hero::before{content:"";position:absolute;inset:-120px -40vw auto auto;width:900px;height:700px;background:radial-gradient(closest-side,#0f3a31,transparent);z-index:-1;opacity:.9}
+.lead{color:var(--mute);font-size:18px;max-width:34em;margin:18px 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:16px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:16px;text-decoration:none;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--acc);color:#04140f;border-color:var(--acc)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.small{font-size:13px;color:var(--dim);margin-top:14px}
+/* phone */
+.phone{justify-self:center;width:min(310px,80vw);aspect-ratio:9/19.3;border-radius:46px;background:#000;border:1px solid #2a3135;padding:12px;box-shadow:0 50px 120px #000,0 0 0 8px #0d1012;position:relative;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.phone{animation:none}html{scroll-behavior:auto}}
+.scr{height:100%;border-radius:36px;background:var(--bg);overflow:hidden;padding:34px 12px 0;position:relative;font-size:11px}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:90px;height:24px;border-radius:20px;background:#000}
+.scr .s{color:var(--mute);font-size:9.5px}
+.scr .t{font-weight:600;font-size:11.5px}
+.scr h4{margin:2px 0 10px;font-size:19px;letter-spacing:-.02em}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.dose{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.dose:first-of-type{border-top:0}
+.tm{font-weight:600;width:34px;font-size:12px}
+.b{font-size:9.5px;font-weight:600;padding:5px 8px;border-radius:8px;background:var(--acc);color:#04140f;margin-left:auto}
+.b.g{background:#0a1c18;color:var(--acc);border:1px solid #174a3e}
+.meter{height:4px;border-radius:9px;background:#1f2528;margin:6px 0 4px}.meter i{display:block;height:100%;width:33%;background:var(--acc);border-radius:9px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.num{font-size:18px;font-weight:600;letter-spacing:-.02em}
+.num small{font-size:9px;color:var(--mute);margin-left:2px}
+.warn{border-color:#4d2228;background:linear-gradient(180deg,#1a0e10,#121517)}
+.nav{position:absolute;left:8px;right:8px;bottom:8px;height:44px;border-radius:16px;background:rgba(18,21,23,.92);border:1px solid var(--line);display:flex;justify-content:space-around;align-items:center}
+.nav i{width:16px;height:16px;border-radius:5px;border:1.6px solid var(--dim)}.nav i.on{border-color:var(--acc)}
+/* install */
+section{padding:64px 0;border-top:1px solid #12161a}
+.tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px;margin:26px 0 18px;flex-wrap:wrap}
+.tab{border:0;background:none;color:var(--mute);padding:10px 18px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.tab.on{background:var(--card2);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.panel{display:none}.panel.on{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0;padding-top:4px}
+.steps li::before{content:counter(s);flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#0a1c18;color:var(--acc);border:1px solid #174a3e;font-weight:700}
+.steps b{display:block;margin-bottom:2px}
+.steps span{color:var(--mute);font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.box.info{border-color:#174a3e;background:linear-gradient(180deg,#0b1a17,#121517)}
+.qr{background:#fff;border-radius:16px;padding:12px;width:184px;height:184px;margin:14px 0}
+.qr img,.qr canvas{width:160px!important;height:160px!important;display:block}
+.k{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:28px}
+.feat .box p{color:var(--mute);font-size:15px;margin-top:6px}
+.ico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:#0a1c18;border:1px solid #174a3e;color:var(--acc);margin-bottom:14px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:24px}
+.notes .box p{color:var(--mute);font-size:15px;margin-top:6px}
+footer{padding:36px 0 calc(40px + env(safe-area-inset-bottom));color:var(--dim);font-size:13px;border-top:1px solid #12161a}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+@media(max-width:820px){.hero{grid-template-columns:1fr;gap:40px;padding:36px 0 56px}.panel.on{grid-template-columns:1fr}.lead{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#0a1c18" stroke="#174a3e"/><path d="M7 17h4l2.5-6 4 11 2.5-5H25" fill="none" stroke="#2ef2c4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <b>Vanta</b><span class="sp"></span><span class="pill">Testversion</span>
+</header>
+
+<div class="hero">
+  <div>
+    <h1>Deine Gesundheit und dein Training. In einer App.</h1>
+    <p class="lead">Einnahmen mit Erinnerung, Blutwerte mit Verlauf, Blutdruck, Tagebuch und Trainingsfortschritt. Übersichtlich, schnell und ohne Konto. Deine Daten bleiben auf deinem Handy.</p>
+    <div class="cta">
+      <a class="btn pri" href="#installieren" id="ctaMain">App installieren</a>
+      <a class="btn" href="app/">Im Browser öffnen</a>
+    </div>
+    <p class="small">Kostenlos · iPhone & Android · ab 18 Jahren</p>
+  </div>
+  <div class="phone" aria-label="Vorschau der App">
+    <div class="scr">
+      <div class="notch"></div>
+      <div class="s">Freitag, 27. November</div>
+      <h4>Guten Abend, Max</h4>
+      <div class="c"><div style="display:flex"><span class="t" style="flex:1">Heute</span><span class="s">1 von 3 erledigt</span></div><div class="meter"><i></i></div>
+        <div class="dose"><span class="tm" style="color:var(--dim)">08:00</span><span style="flex:1"><span class="t" style="color:var(--mute);text-decoration:line-through">Kreatin</span><br><span class="s">5 g</span></span><span class="b g">✓</span></div>
+        <div class="dose"><span class="tm" style="color:var(--lo)">19:00</span><span style="flex:1"><span class="t">Omega-3</span><br><span class="s">2 g · zum Essen</span></span><span class="b">Erledigt</span></div>
+        <div class="dose"><span class="tm">21:00</span><span style="flex:1"><span class="t">Magnesium</span><br><span class="s">300 mg</span></span><span class="b">Erledigt</span></div>
+      </div>
+      <div class="g2">
+        <div class="c"><div class="s">Gewicht</div><div class="num">89,1<small>kg</small></div><svg viewBox="0 0 100 24" style="width:100%;height:20px;margin-top:4px"><path d="M0 20 C15 18 25 16 35 14 S60 12 70 8 S90 5 100 2" fill="none" stroke="#2ef2c4" stroke-width="2"/></svg></div>
+        <div class="c"><div class="s">Blutdruck</div><div class="num">128/82</div><svg viewBox="0 0 100 24" style="width:100%;height:20px;margin-top:4px"><path d="M0 14 C10 6 20 18 30 12 S50 4 60 14 S80 8 100 10" fill="none" stroke="#2ef2c4" stroke-width="2"/></svg></div>
+      </div>
+      <div class="c warn"><div class="s" style="color:var(--hi)">Gesundheitshinweis</div><div style="margin-top:3px">2 Blutwerte außerhalb des Referenzbereichs.</div></div>
+      <div class="nav"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<section id="installieren">
+<div class="wrap">
+  <h2>So installierst du Vanta</h2>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-p="ios" id="t-ios">iPhone</button>
+    <button class="tab" role="tab" data-p="android" id="t-android">Android</button>
+    <button class="tab" role="tab" data-p="desktop" id="t-desktop">Am Computer</button>
+  </div>
+
+  <div class="panel" id="p-ios" role="tabpanel">
+    <div class="box">
+      <div id="notSafari" hidden style="border:1px solid #4a3a1c;background:#1d170b;border-radius:16px;padding:14px;margin-bottom:16px"><b style="color:var(--lo)">Bitte in Safari öffnen</b><p style="color:var(--mute);font-size:15px;margin:4px 0 10px">Installieren klappt auf dem iPhone nur in Safari. Kopier den Link und füg ihn in Safari ein.</p><button class="btn" id="copy" type="button">Link kopieren</button></div>
+      <ol class="steps">
+        <li><div><b>Diese Seite in Safari öffnen</b><span>Kommt der Link aus WhatsApp oder Instagram? Dann zuerst oben rechts bzw. unten auf „In Safari öffnen“ tippen.</span></div></li>
+        <li><div><b>Auf „App öffnen“ tippen</b><span>Die App startet im Browser.</span></div></li>
+        <li><div><b>Teilen-Symbol antippen</b><span>Das Quadrat mit dem Pfeil nach oben, unten in der Leiste.</span></div></li>
+        <li><div><b>„Zum Home-Bildschirm“ wählen</b><span>Ggf. etwas nach unten scrollen. Dann „Hinzufügen“.</span></div></li>
+        <li><div><b>Fertig</b><span>Vanta liegt jetzt als App auf deinem Home-Bildschirm und startet im Vollbild.</span></div></li>
+      </ol>
+      <a class="btn pri" href="app/" style="margin-top:10px">App öffnen</a>
+    </div>
+    <div class="box info"><h3>Warum nicht über den App Store?</h3><p style="color:var(--mute);margin-top:8px;font-size:15px">Vanta ist gerade in der Testphase. Über den Home-Bildschirm funktioniert die App genauso, startet im Vollbild und auch offline.</p></div>
+  </div>
+
+  <div class="panel" id="p-android" role="tabpanel">
+    <div class="box">
+      <div id="apkBox" hidden>
+        <h3>Variante A: App-Datei installieren</h3>
+        <ol class="steps" style="margin-top:12px">
+          <li><div><b>APK herunterladen</b><span>Tippe auf den Button unten.</span></div></li>
+          <li><div><b>Datei öffnen</b><span>Falls gefragt: „Installation aus dieser Quelle zulassen“ erlauben.</span></div></li>
+          <li><div><b>Installieren</b><span>Vanta erscheint wie jede andere App.</span></div></li>
+        </ol>
+        <a class="btn pri" href="vanta.apk" download style="margin:10px 0 26px">APK herunterladen</a>
+        <h3>Variante B: Direkt über Chrome</h3>
+      </div>
+      <ol class="steps" style="margin-top:12px">
+        <li><div><b>Diese Seite in Chrome öffnen</b></div></li>
+        <li><div><b>Auf „App öffnen“ tippen</b></div></li>
+        <li><div><b>„App installieren“ wählen</b><span>Chrome zeigt den Hinweis unten an. Alternativ: Menü <span class="k">⋮</span> → „App installieren“ oder „Zum Startbildschirm hinzufügen“.</span></div></li>
+      </ol>
+      <a class="btn" href="app/" style="margin-top:10px">App öffnen</a>
+    </div>
+    <div class="box info"><h3>Sicher installieren</h3><p style="color:var(--mute);margin-top:8px;font-size:15px">Lade die App nur über diese Seite herunter. Vanta braucht keine Berechtigungen für Kontakte, Kamera oder Standort.</p></div>
+  </div>
+
+  <div class="panel" id="p-desktop" role="tabpanel">
+    <div class="box">
+      <h3>Mit dem Handy scannen</h3>
+      <p style="color:var(--mute);margin-top:6px">Öffne die Kamera und scanne den Code. Dann folgst du der Anleitung für dein Handy.</p>
+      <div class="qr" id="qr" aria-label="QR-Code zu dieser Seite"></div>
+      <p class="small" id="url"></p>
+    </div>
+    <div class="box"><h3>Oder am Computer testen</h3><p style="color:var(--mute);margin:8px 0 16px;font-size:15px">Die App läuft auch im Browser am PC, gedacht ist sie aber fürs Handy.</p><a class="btn" href="app/">Im Browser öffnen</a></div>
+  </div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+  <h2>Was Vanta kann</h2>
+  <div class="feat">
+    <div class="box"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/></svg></div><h3>Einnahmen & Erinnerungen</h3><p>Supplements und Medikamente selbst eintragen, Uhrzeiten festlegen, abhaken. Auf Wunsch auch im Handy-Kalender.</p></div>
+    <div class="box"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 13h6M9 17h4"/></svg></div><h3>Blutwerte verstehen</h3><p>Werte vom Befund eintragen, mit dem Referenzbereich deines Labors vergleichen und den Verlauf sehen.</p></div>
+    <div class="box"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></div><h3>Blutdruck & Tagebuch</h3><p>Blutdruck, Puls, Schlaf, Energie und Beschwerden in Sekunden erfassen, als Verlauf dargestellt.</p></div>
+    <div class="box"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div><h3>Trainingsfortschritt</h3><p>Gewicht, Körperfett und persönliche Rekorde. Zeiträume vergleichen und dranbleiben.</p></div>
+    <div class="box"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div><h3>Bericht für den Arzt</h3><p>Alle wichtigen Daten übersichtlich als PDF, perfekt fürs nächste Arztgespräch.</p></div>
+    <div class="box"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><h3>Deine Daten bleiben bei dir</h3><p>Kein Konto, kein Server, keine Werbung. Alles wird nur auf deinem Gerät gespeichert.</p></div>
+  </div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+  <h2>Gut zu wissen</h2>
+  <div class="notes">
+    <div class="box"><h3>Testversion</h3><p>Vanta ist in der Testphase. Feedback ist ausdrücklich erwünscht: Was fehlt, was nervt, was ist gut?</p></div>
+    <div class="box"><h3>Backup machen</h3><p>Weil alles nur auf deinem Handy liegt: ab und zu unter Profil → „Backup exportieren“ sichern, vor allem vor einem Handywechsel.</p></div>
+    <div class="box"><h3>Keine Diagnose</h3><p>Vanta erklärt Werte und hilft beim Dokumentieren, ersetzt aber keine ärztliche Beratung. Bei akuten Beschwerden: 112, sonst 116 117.</p></div>
+  </div>
+</div>
+</section>
+
+<footer><div class="wrap"><span>Vanta · Testversion 0.1 · Nur für Erwachsene</span><span>Impressum · Datenschutz</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAnd=/Android/.test(ua);
+const show=p=>{document.querySelectorAll('.tab').forEach(t=>{const on=t.dataset.p===p;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('on',x.id==='p-'+p))};
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>show(t.dataset.p)));
+show(isIOS?'ios':isAnd?'android':'desktop');
+if(isIOS&&/CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV|Snapchat|TikTok|LinkedIn/.test(ua))document.getElementById('notSafari').hidden=false;
+document.getElementById('copy').addEventListener('click',()=>{navigator.clipboard.writeText(location.href.split('#')[0]).then(()=>document.getElementById('copy').textContent='Kopiert ✓',()=>{})});
+if(isIOS||isAnd){const c=document.getElementById('ctaMain');c.textContent=isIOS?'Auf iPhone installieren':'Auf Android installieren'}
+fetch('vanta.apk',{method:'HEAD'}).then(r=>{if(r.ok&&!/text\/html/.test(r.headers.get('content-type')||''))document.getElementById('apkBox').hidden=false}).catch(()=>{});
+const url=location.href.split('#')[0];document.getElementById('url').textContent=url;
+try{new QRCode(document.getElementById('qr'),{text:url,width:160,height:160,colorDark:'#000000',colorLight:'#ffffff'})}catch(e){document.getElementById('qr').style.display='none'}
+}
+</script>
+</body>
+</html>
