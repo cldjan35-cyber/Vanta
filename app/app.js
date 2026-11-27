@@ -124,6 +124,27 @@ function ics(){const map={0:'SU',1:'MO',2:'TU',3:'WE',4:'TH',5:'FR',6:'SA'},td=t
  return o+'END:VCALENDAR\r\n'}
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
+/* ---------- Push über Server (Erinnerungen auch bei geschlossener App) ---------- */
+const PUSH_URL='https://icdnbtyninsgbapyiznh.supabase.co/functions/v1/push-sync',VAPID='BHOPQO6zE-qkcyukWuhrOFjI70Ggls8exhg9qA5-6W1XBd256mcnm5E9Y07NOFJT7c6OFpVlaQCMWaaZSzVrclA';
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function remPayload(){const td=today(),out=[];
+ D.intakes.filter(x=>x.from<=td&&(!x.to||x.to>=td)&&x.rem&&x.rem.on).forEach(x=>x.rem.t.forEach(t=>out.push({id:x.id+'_'+t,name:x.n,body:amtTxt(x)+(x.rem.meal!=='egal'?' · '+x.rem.meal:''),time:t,days:x.rem.d})));
+ Object.entries(D.done).forEach(([k,v])=>{if(!v.startsWith('snz:')||!k.startsWith(td))return;const[,id,t]=k.split('|'),x=D.intakes.find(i=>i.id===id);if(!x)return;const at=new Date(td+'T'+v.slice(4)+':00');if(at>new Date())out.push({id:'snz_'+id+'_'+t,name:x.n,body:'Später-Erinnerung · '+amtTxt(x),time:v.slice(4),days:[],once_at:at.toISOString()})});
+ return out}
+let syncT;function pushSync(action){const P=D.settings.push;if(!P||!P.on)return Promise.resolve();clearTimeout(syncT);
+ const run=()=>fetch(PUSH_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,device_id:P.id,secret:P.secret,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,subscription:P.sub,reminders:remPayload()})}).then(r=>r.json()).catch(()=>({error:'offline'}));
+ if(action)return run();return new Promise(res=>{syncT=setTimeout(()=>run().then(res),600)})}
+async function pushEnable(){
+ if(!pushOk()){toast(isIOS()&&!isInst()?'Erst über „Zum Home-Bildschirm“ installieren, dann hier aktivieren':'Dieses Gerät unterstützt keine Push-Nachrichten');return}
+ const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Nicht erlaubt. Änderbar in den iPhone-Einstellungen → Mitteilungen → Vanta');return}
+ try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const P=D.settings.push||{id:crypto.randomUUID(),secret:[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('')};
+  Object.assign(P,{on:true,sub:sub.toJSON()});D.settings.push=P;save();
+  const r=await pushSync('test');if(r&&r.ok){toast('Aktiv! Gleich kommt eine Test-Benachrichtigung');}else{toast('Server nicht erreichbar, bitte später nochmal');}
+ }catch(e){toast('Aktivieren fehlgeschlagen: '+(e.message||e))}render()}
+async function pushDisable(){const P=D.settings.push;if(P){await pushSync('delete').catch(()=>{});P.on=false;save()}try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}toast('Benachrichtigungen aus');render()}
+
 /* ---------- Ansichten ---------- */
 function stat(l,v,u,d,cfg,a){return `<div class="card" data-a="${a}" style="cursor:pointer"><div class="lbl">${l}</div><div class="num">${v}<small>${u}</small></div><div class="delta">${d}</div>${cfg&&cfg.s[0].v.length>1?chart(cfg,'mini'):''}</div>`}
 function upcoming(){const td=today();return D.events.filter(e=>e.d>=td).sort((a,b)=>(a.d+a.time)<(b.d+b.time)?-1:1)}
@@ -214,15 +235,16 @@ function vInfo(){const q=S.q.toLowerCase(),L=MK.filter(m=>!q||m.n.toLowerCase().
 function vProfile(){const p=D.profile,nOk='Notification' in window;
  return head('Profil','Einstellungen & Daten')+`<div class="card row" data-a="editProfile" style="cursor:pointer"><div class="av" style="width:56px;height:56px;font-size:18px">${esc((p.name||'?').slice(0,2).toUpperCase())}</div><div class="grow"><h2>${esc(p.name||'Ohne Namen')}</h2><div class="s">${[p.age&&p.age+' Jahre',p.height&&p.height+' cm',p.goals&&p.goals.join(', ')].filter(Boolean).join(' · ')||'Profil ergänzen'}</div></div></div>
  <div class="sec"><h2>Erinnerungen</h2></div>
- <div class="card"><div class="row" style="padding:4px 0"><div class="grow"><div class="t">Benachrichtigungen</div><div class="s">${nOk?'Funktionieren zuverlässig, solange die App geöffnet ist':'Von diesem Browser nicht unterstützt'}</div></div><button class="sw ${D.settings.notif&&nOk&&Notification.permission==='granted'?'on':''}" data-a="notif" aria-label="Benachrichtigungen"></button></div>
- <div class="li" data-a="ics"><div class="av">${ic('cal',18)}</div><div class="grow"><div class="t">Erinnerungen in Handy-Kalender übernehmen</div><div class="s">Empfohlen: dann klingelt es auch bei geschlossener App</div></div></div></div>
+ <div class="card"><div class="row" style="padding:4px 0"><div class="grow"><div class="t">Push-Benachrichtigungen</div><div class="s">${D.settings.push&&D.settings.push.on?'Aktiv · kommen auch bei geschlossener App':isIOS()&&!isInst()?'Erst über „Zum Home-Bildschirm“ installieren':'Erinnerungen auch bei geschlossener App'}</div></div><button class="sw ${D.settings.push&&D.settings.push.on?'on':''}" data-a="pushTog" aria-label="Push-Benachrichtigungen"></button></div>
+ ${D.settings.push&&D.settings.push.on?`<div class="li" data-a="pushTest"><div class="av">${ic('bell',18)}</div><div class="grow"><div class="t">Test-Benachrichtigung senden</div><div class="s">Zum Ausprobieren: App danach ruhig schließen</div></div></div>`:''}
+ <div class="li" data-a="ics"><div class="av">${ic('cal',18)}</div><div class="grow"><div class="t">Zusätzlich in Handy-Kalender übernehmen</div><div class="s">Optional, als Backup</div></div></div></div>
  <div class="sec"><h2>Daten</h2></div>
  <div class="card"><div class="li" data-a="reportPdf"><div class="av">${ic('file',18)}</div><div class="grow"><div class="t">Gesundheitsbericht für den Arzt</div><div class="s">Drucken oder als PDF speichern</div></div></div>
  <div class="li" data-a="export"><div class="grow"><div class="t">Backup exportieren</div><div class="s">Alle Daten als Datei sichern</div></div></div>
  <label class="li" for="imp"><div class="grow"><div class="t">Backup importieren</div><div class="s">Ersetzt die aktuellen Daten</div></div></label><input type="file" id="imp" accept="application/json,.json" hidden>
  ${D.demo?`<div class="li" data-a="clearDemo"><div class="grow"><div class="t">Beispieldaten entfernen</div><div class="s">Startet mit leerer App</div></div></div>`:''}
  <div class="li" data-a="wipe"><div class="grow"><div class="t" style="color:var(--hi)">Alle Daten löschen</div></div></div></div>
- <div class="card info" style="margin-top:12px"><div class="lbl">Testversion</div><p class="note" style="margin-top:6px;font-size:13px">Deine Daten werden nur auf diesem Gerät gespeichert, es gibt keinen Server und kein Konto. Wenn du den Browserverlauf löschst oder das Handy wechselst, sind sie weg, also ab und zu ein Backup machen. Vanta stellt keine Diagnosen und ersetzt keine ärztliche Beratung. Nur für Erwachsene.</p></div>
+ <div class="card info" style="margin-top:12px"><div class="lbl">Testversion</div><p class="note" style="margin-top:6px;font-size:13px">Deine Daten werden nur auf diesem Gerät gespeichert, es gibt kein Konto. Nur wenn du Push-Benachrichtigungen aktivierst, liegen deine Erinnerungen (Name, Menge, Uhrzeit, Tage) zusätzlich auf einem Server in Frankfurt, damit sie pünktlich kommen. Wenn du den Browserverlauf löschst oder das Handy wechselst, sind sie weg, also ab und zu ein Backup machen. Vanta stellt keine Diagnosen und ersetzt keine ärztliche Beratung. Nur für Erwachsene.</p></div>
  <p class="note" style="text-align:center;margin:14px 0">Vanta Athlete · Testversion 0.1</p>`}
 function onboarding(){const s=S.ob,pr=`<div class="prog">${[0,1,2].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;let b='',btn='';
  if(s===0){b=`<div class="hero"><svg viewBox="0 0 400 230" preserveAspectRatio="none"><rect x="0" y="80" width="400" height="70" fill="#2ef2c4" opacity=".06"/><line x1="0" x2="400" y1="80" y2="80" stroke="#2ef2c4" stroke-opacity=".3" stroke-dasharray="4 5"/><line x1="0" x2="400" y1="150" y2="150" stroke="#2ef2c4" stroke-opacity=".3" stroke-dasharray="4 5"/><path d="M0 170 C60 160 90 120 140 125 S220 90 260 110 S340 70 400 60" fill="none" stroke="#2ef2c4" stroke-width="3"/><path d="M0 190 C70 185 110 170 160 172 S260 150 300 160 S360 140 400 138" fill="none" stroke="#7aa7ff" stroke-width="2" opacity=".7"/><circle cx="260" cy="110" r="6" fill="#2ef2c4"/><circle cx="260" cy="110" r="14" fill="#2ef2c4" opacity=".15"/></svg></div>
@@ -312,8 +334,8 @@ const A={
  goal:(v,el)=>{S.goals.includes(v)?S.goals.splice(S.goals.indexOf(v),1):S.goals.push(v);el.classList.toggle('on')},
  obDone:()=>{const w=num($('#oW').value);D.profile={name:$('#oN').value.trim(),age:num($('#oA').value),sex:$('#oS').value,height:num($('#oH').value),goals:[...S.goals],created:new Date().toISOString()};if(w&&w>30&&w<300)D.weights.push({d:today(),v:w});save();render()},
  iosX:()=>{D.settings.iosHint=true;save();render()},
- demo:()=>{demo();toast('Beispieldaten geladen');render()},
- clearDemo:()=>{const p=D.profile;D=blank();D.profile=p;save();toast('Beispieldaten entfernt');render()},
+ demo:()=>{const st=D.settings;demo();D.settings=st;save();pushSync();toast('Beispieldaten geladen');render()},
+ clearDemo:()=>{const p=D.profile,st=D.settings;D=blank();D.profile=p;D.settings=st;pushSync();save();toast('Beispieldaten entfernt');render()},
  quick:()=>sheet(`<h2>Was möchtest du erfassen?</h2><div class="tiles" style="margin-top:16px">${[['editIntake','new','Einnahme','bell'],['logWeight','','Gewicht','scale'],['logBp','','Blutdruck & Puls','health'],['diary','',"Wie geht's dir?",'user'],['addLab','','Blutwerte','file'],['addEvent','','Termin','cal']].map(([a,v,l,i])=>`<button class="tile" data-a="${a}" data-v="${v}">${ic(i,24)}<b>${l}</b></button>`).join('')}</div>`),
  diary:()=>{close();S.v='health';S.ht='diary';render()},
  editIntake:v=>editIntake(v||'new'),
@@ -325,13 +347,13 @@ const A={
   if(on&&(!t.length||!d.length)){toast('Bitte Uhrzeit und Tage wählen');return}
   const f={n,amt:$('#iA').value.trim(),unit:$('#iU').value,c:$('#iC').value,form:$('#iF').value,from:$('#iD').value||today(),to:$('#iE').value||'',note:$('#iNo').value.trim(),rem:{on,t,d,meal:$('#rMeal').value}};
   if(v==='new'){D.intakes.unshift({id:uid(),...f});addLog(n,amtTxt(f)+' · angelegt')}else Object.assign(D.intakes.find(i=>i.id===v),f);
-  save();close();toast(on?'Gespeichert · Erinnerung '+t.join(', '):'Gespeichert');render();checkReminders()},
- endIntake:v=>{const x=D.intakes.find(i=>i.id===v);const y=new Date(Date.now()-864e5);x.to=isoD(y);if(x.rem)x.rem.on=false;save();close();toast('Einnahme beendet');render()},
- delIntake:v=>{if(!confirmTwice('del'+v,'Nochmal tippen zum Löschen'))return;D.intakes=D.intakes.filter(i=>i.id!==v);save();close();toast('Gelöscht');render()},
- remTog:v=>{const x=D.intakes.find(i=>i.id===v);if(!x.rem||!x.rem.t.length){editIntake(v);return}x.rem.on=!x.rem.on;save();toast(x.rem.on?'Erinnerung an: '+x.rem.t.join(', '):'Erinnerung pausiert');render()},
+  save();close();toast(on?'Gespeichert · Erinnerung '+t.join(', '):'Gespeichert');render();checkReminders();pushSync()},
+ endIntake:v=>{const x=D.intakes.find(i=>i.id===v);const y=new Date(Date.now()-864e5);x.to=isoD(y);if(x.rem)x.rem.on=false;save();close();toast('Einnahme beendet');render();pushSync()},
+ delIntake:v=>{if(!confirmTwice('del'+v,'Nochmal tippen zum Löschen'))return;D.intakes=D.intakes.filter(i=>i.id!==v);save();close();toast('Gelöscht');render();pushSync()},
+ remTog:v=>{const x=D.intakes.find(i=>i.id===v);if(!x.rem||!x.rem.t.length){editIntake(v);return}x.rem.on=!x.rem.on;save();toast(x.rem.on?'Erinnerung an: '+x.rem.t.join(', '):'Erinnerung pausiert');render();pushSync()},
  done:v=>{const id=v.split('|')[1],x=D.intakes.find(i=>i.id===id);D.done[v]='done';S.push=null;addLog(x.n,amtTxt(x)+' · '+x.form+' · erledigt');save();toast(x.n+' abgehakt');render()},
  undo:v=>{delete D.done[v];save();render()},
- snz:v=>{D.done[v]='snz:'+addMin(nowHM(),30);S.push=null;save();toast('Erinnere dich in 30 Minuten');render()},
+ snz:v=>{D.done[v]='snz:'+addMin(nowHM(),30);S.push=null;save();toast('Erinnere dich in 30 Minuten');render();pushSync()},
  pushX:()=>{S.push=null;render()},
  logWeight:()=>sheet(`<h2>Gewicht eintragen</h2><div class="f2" style="margin-top:14px"><label class="field"><span>Gewicht (kg)</span><input id="wv" inputmode="decimal" placeholder="85,0"></label><label class="field"><span>Körperfett % (optional)</span><input id="wk" inputmode="decimal" placeholder="15"></label></div><label class="field"><span>Datum</span><input type="date" id="wd" value="${today()}"></label><button class="btn pri block" data-a="saveW">Speichern</button>`),
  saveW:()=>{const v=num($('#wv').value),k=num($('#wk').value),d=$('#wd').value||today();if(!(v>30&&v<300)){toast('Bitte ein gültiges Gewicht eingeben');return}D.weights=D.weights.filter(w=>w.d!==d);D.weights.push({d,v,...(k&&k>2&&k<70?{kfa:k}:{})});addLog('Gewicht '+de(v)+' kg',fD(d));save();close();toast('Gespeichert');render()},
@@ -370,19 +392,21 @@ const A={
  delPr:v=>{if(!confirmTwice('p'+v,'Nochmal tippen zum Löschen'))return;D.prs=D.prs.filter(p=>p.id!==v);save();render()},
  editProfile:()=>{const p=D.profile;sheet(`<h2>Profil</h2><label class="field" style="margin-top:14px"><span>Vorname</span><input id="pfN" value="${esc(p.name||'')}"></label><div class="f2"><label class="field"><span>Alter</span><input id="pfA" inputmode="numeric" value="${p.age||''}"></label><label class="field"><span>Größe (cm)</span><input id="pfH" inputmode="numeric" value="${p.height||''}"></label></div><button class="btn pri block" data-a="saveProfile">Speichern</button>`)},
  saveProfile:()=>{Object.assign(D.profile,{name:$('#pfN').value.trim(),age:num($('#pfA').value),height:num($('#pfH').value)});save();close();render()},
+ pushTog:()=>{D.settings.push&&D.settings.push.on?pushDisable():pushEnable()},
+ pushTest:async()=>{const r=await pushSync('test');toast(r&&r.ok?'Test gesendet':'Test fehlgeschlagen, bitte Push neu aktivieren')},
  notif:async(v,el)=>{if(!('Notification' in window)){toast('Dein Browser unterstützt keine Benachrichtigungen. Nutze den Kalender-Export.');return}
   if(D.settings.notif&&Notification.permission==='granted'){D.settings.notif=false;save();render();return}
   try{const p=await Notification.requestPermission();D.settings.notif=p==='granted';save();toast(p==='granted'?'Benachrichtigungen an':'Nicht erlaubt. In den Handy-Einstellungen änderbar.');render()}catch(e){toast('Nicht möglich')}},
  ics:()=>{if(!D.intakes.some(x=>!x.to&&x.rem&&x.rem.on)){toast('Keine aktiven Erinnerungen');return}download('vanta-erinnerungen.ics',ics(),'text/calendar');toast('Datei öffnen und zum Kalender hinzufügen')},
  export:()=>{download('vanta-backup-'+today()+'.json',JSON.stringify(D),'application/json');toast('Backup gespeichert')},
- wipe:()=>{if(!confirmTwice('wipe','Nochmal tippen: ALLE Daten löschen'))return;D=blank();save();S.v='home';S.ob=0;S.obC={age18:false,terms:false};S.goals=[];toast('Alle Daten gelöscht');render()},
+ wipe:()=>{if(!confirmTwice('wipe','Nochmal tippen: ALLE Daten löschen'))return;if(D.settings.push&&D.settings.push.on)pushSync('delete');D=blank();save();S.v='home';S.ob=0;S.obC={age18:false,terms:false};S.goals=[];toast('Alle Daten gelöscht');render()},
  reportPdf:()=>{$('#print').innerHTML=reportHTML();sheet(`<div class="row"><h2 class="grow">Gesundheitsbericht</h2></div><p class="note" style="margin:4px 0 14px">Zum Ausdrucken oder als PDF speichern (im Druckdialog „Als PDF sichern“).</p><div class="rep">${reportHTML()}</div><button class="btn pri block" style="margin-top:14px" data-a="print">Drucken / PDF</button>`)},
  print:()=>{close();setTimeout(()=>window.print(),300)}
 };
 const pend={};function confirmTwice(k,msg){if(pend[k]&&Date.now()-pend[k]<3000){delete pend[k];return true}pend[k]=Date.now();toast(msg);return false}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.tagName==='BUTTON')e.preventDefault();const f=A[el.dataset.a];if(f)f(el.dataset.v,el,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkReminders()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkReminders();pushSync()}});
 render();setTimeout(checkReminders,1200);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
