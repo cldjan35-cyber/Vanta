@@ -21,7 +21,7 @@ const WD='SoMoDiMiDoFrSa',dayTxt=d=>d.length===7?'täglich':[1,2,3,4,5,6,0].filt
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isInst=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 /* ---------- Speicher (nur auf diesem Gerät) ---------- */
 const KEY='vanta_athlete_v1';
-const blank=()=>({profile:null,intakes:[],done:{},log:[],weights:[],bp:[],diary:[],labs:[],events:[],prs:[],plans:[],workouts:[],active:null,settings:{notif:false},demo:false});
+const blank=()=>({profile:null,intakes:[],done:{},log:[],weights:[],bp:[],diary:[],labs:[],events:[],prs:[],plans:[],workouts:[],active:null,ci:{},settings:{notif:false},demo:false});
 let D=blank();
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(blank(),JSON.parse(r))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
@@ -111,12 +111,18 @@ const pickVal=g=>{const b=document.querySelector(`.pick[data-g="${g}"] button.on
 /* ---------- Erinnerungen ---------- */
 function doses(){const td=today(),wd=new Date().getDay();
  return D.intakes.filter(x=>x.from<=td&&(!x.to||x.to>=td)&&x.rem&&x.rem.on&&x.rem.d.includes(wd)).flatMap(x=>x.rem.t.map(t=>{const k=td+'|'+x.id+'|'+t;return{x,t,k,s:D.done[k]||''}})).sort((a,b)=>a.t<b.t?-1:1)}
+const ALLD=[0,1,2,3,4,5,6];
+const ckS=()=>D.settings.ck||null;
+const lastWeighD=()=>D.weights.reduce((a,w)=>w.d>a?w.d:a,'');
+function isWeighDay(d){const C=ckS();if(!C||!C.weigh.on)return false;const W=C.weigh;if(W.freq==='weekly')return new Date(d+'T12:00:00').getDay()===W.wd;if(W.freq==='2d'){const l=lastWeighD();if(!l||l>=d)return !l||l===d;return Math.round((Date.parse(d)-Date.parse(l))/864e5)>=2}return true}
+function ckState(k){const td=today(),c=(D.ci[td]||{})[k]||'';if(k==='day'&&D.diary.some(x=>x.d===td))return 'done';if(k==='weigh'&&D.weights.some(w=>w.d===td))return 'done';return c}
+function ckDue(k){const C=ckS();if(!C||!C[k].on)return false;if(k==='weigh'&&!isWeighDay(today()))return false;const s=ckState(k);if(s==='done'||s==='skip')return false;const at=s.startsWith('snz:')?s.slice(4):C[k].t;return nowHM()>=at}
 const dueAt=d=>d.s.startsWith('snz:')?d.s.slice(4):d.t;
 function doseRow(d){const done=d.s==='done',late=!done&&dueAt(d)<=nowHM();
  return `<div class="dose ${done?'dn':''}"><div class="tm" style="color:${done?'var(--dim)':late?LO:'var(--ink)'}">${d.t}</div><div class="grow"><div class="t">${esc(d.x.n)}</div><div class="s">${esc(amtTxt(d.x))}${d.x.rem.meal!=='egal'?' · '+esc(d.x.rem.meal):''}${d.s.startsWith('snz:')?' · erneut um '+d.s.slice(4):late?' · fällig':''}</div></div>${done?`<button class="tag st-ok" style="cursor:pointer" data-a="undo" data-v="${esc(d.k)}" aria-label="Rückgängig">✓ Erledigt</button>`:`${d.s?'':`<button class="btn sm" data-a="snz" data-v="${esc(d.k)}">Später</button>`}<button class="btn sm pri" data-a="done" data-v="${esc(d.k)}">Erledigt</button>`}</div>`}
 const amtTxt=x=>x.amt?`${x.amt} ${x.unit}`:'Menge nicht angegeben';
 const notified=new Set();
-async function checkReminders(){const now=nowHM();for(const d of doses()){if(d.s==='done')continue;const due=dueAt(d),df=minDiff(now,due),key=d.k+'@'+due;
+let ckSeen='';async function checkReminders(){const now=nowHM();{const k=(ckDue('day')?'d':'')+(ckDue('weigh')?'w':'');if(k!==ckSeen){ckSeen=k;if(k&&S.v==='home'&&!document.body.classList.contains('open')&&!document.activeElement.matches('input,textarea'))render()}}for(const d of doses()){if(d.s==='done')continue;const due=dueAt(d),df=minDiff(now,due),key=d.k+'@'+due;
  if(df>=0&&df<=10&&!notified.has(key)){notified.add(key);S.push=d.k;if(!document.body.classList.contains('open'))render();
   if(D.settings.notif&&'Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker?.getRegistration();const body=`${amtTxt(d.x)}${d.x.rem.meal!=='egal'?' · '+d.x.rem.meal:''}`;if(reg)reg.showNotification('Erinnerung: '+d.x.n,{body,tag:key,icon:'icon-192.png',badge:'icon-192.png'});else new Notification('Erinnerung: '+d.x.n,{body})}catch(e){}}}}}
 setInterval(checkReminders,20000);
@@ -133,6 +139,10 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+
 function remPayload(){const td=today(),out=[];
  D.intakes.filter(x=>x.from<=td&&(!x.to||x.to>=td)&&x.rem&&x.rem.on).forEach(x=>x.rem.t.forEach(t=>out.push({id:x.id+'_'+t,name:x.n,body:amtTxt(x)+(x.rem.meal!=='egal'?' · '+x.rem.meal:''),time:t,days:x.rem.d})));
  Object.entries(D.done).forEach(([k,v])=>{if(!v.startsWith('snz:')||!k.startsWith(td))return;const[,id,t]=k.split('|'),x=D.intakes.find(i=>i.id===id);if(!x)return;const at=new Date(td+'T'+v.slice(4)+':00');if(at>new Date())out.push({id:'snz_'+id+'_'+t,name:x.n,body:'Später-Erinnerung · '+amtTxt(x),time:v.slice(4),days:[],once_at:at.toISOString()})});
+ const C=ckS();if(C){
+  if(C.day.on){const st=ckState('day');out.push({id:'ck_day',name:'Wie war dein Tag?',body:'Kurz antippen: Energie, Stimmung, Schlaf',time:C.day.t,days:ALLD,skip:st?[td]:[]});if(st.startsWith('snz:')){const at=new Date(td+'T'+st.slice(4)+':00');if(at>new Date())out.push({id:'ck_day_snz',name:'Wie war dein Tag?',body:'Kurz antippen: Energie, Stimmung, Schlaf',time:st.slice(4),days:[],once_at:at.toISOString()})}}
+  if(C.weigh.on){const st=ckState('weigh'),r={id:'ck_weigh',name:'Schon gewogen?',body:'Gewicht kurz eintragen oder auf später verschieben',time:C.weigh.t,days:C.weigh.freq==='weekly'?[C.weigh.wd]:ALLD,skip:st?[td]:[]};if(C.weigh.freq==='2d'){const l=lastWeighD();r.every=2;r.anchor=l&&l<td?l:td;if(l===td)r.anchor=td}out.push(r);
+   if(st.startsWith('snz:')){const at=new Date(td+'T'+st.slice(4)+':00');if(at>new Date())out.push({id:'ck_weigh_snz',name:'Schon gewogen?',body:'Gewicht kurz eintragen',time:st.slice(4),days:[],once_at:at.toISOString()})}}}
  return out}
 let syncT;function pushSync(action){const P=D.settings.push;if(!P||!P.on)return Promise.resolve();clearTimeout(syncT);
  const run=()=>fetch(PUSH_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,device_id:P.id,secret:P.secret,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,subscription:P.sub,reminders:remPayload()})}).then(r=>r.json()).catch(()=>({error:'offline'}));
@@ -220,6 +230,13 @@ function vHome(){
  const avg=k=>{const x=Dy.map(d=>d[k]).filter(v=>v);return x.length?x.reduce((a,b)=>a+b)/x.length:null};
  const DS=doses(),dn=DS.filter(d=>d.s==='done').length,F=flagged(),U=upcoming().slice(0,3);
  let h1=head(gr+nm,new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}));
+ if(ckDue('weigh')){const l=[...D.weights].sort((a,b)=>a.d<b.d?-1:1).pop();h1+=`<div class="card info"><div class="row"><h3 class="grow">Schon gewogen?</h3><button class="link" data-a="ckSet" data-v="weigh|skip" style="color:var(--mute)">Heute nicht</button></div><div class="s" style="margin-top:2px">${l?'Zuletzt '+de(l.v)+' kg am '+fDs(l.d):'Morgens nach dem Aufstehen ist am genauesten'}</div>
+  <div class="row" style="gap:8px;margin-top:12px"><input id="ckW" inputmode="decimal" placeholder="${l?de(l.v):'85,0'}" style="flex:1" aria-label="Gewicht in kg"><span class="s">kg</span><button class="btn pri" data-a="ckWeigh">Speichern</button></div>
+  <button class="btn sm block" style="margin-top:8px" data-a="ckSet" data-v="weigh|snz">Später (in 1 Stunde)</button></div>`}
+ if(ckDue('day'))h1+=`<div class="card info"><div class="row"><h3 class="grow">Wie war dein Tag?</h3><button class="link" data-a="ckSet" data-v="day|skip" style="color:var(--mute)">Heute nicht</button></div><p class="s" style="margin:2px 0 12px">Einfach antippen, dauert 5 Sekunden.</p>
+  ${scale('energy','Energie',null)}${scale('mood','Stimmung',null)}${scale('sleep','Schlaf letzte Nacht',null)}
+  <div class="field"><span>Beschwerden? (optional)</span>${['Kopfschmerzen','Wassereinlagerungen','Gelenkschmerzen','Schlafprobleme'].map(x=>`<button class="chip" data-a="tog" data-sym="${x}">${x}</button>`).join('')}</div>
+  <div class="row" style="gap:8px"><button class="btn sm grow" data-a="ckSet" data-v="day|snz">Später</button><button class="btn pri grow" data-a="ckDay">Speichern</button></div></div>`;
  if(empty)h1+=`<div class="card info"><h2>Willkommen bei Vanta</h2><p class="note" style="margin:6px 0 14px;font-size:14px">Starte mit deinem ersten Eintrag. Alles bleibt auf deinem Handy.</p>
   <div class="tiles">${[['editIntake','new','Einnahme + Erinnerung','bell'],['goTraining','','Trainingsplan','dumb'],['addLab','','Blutwerte','file'],['logWeight','','Gewicht','scale']].map(([a,v,l,i])=>`<button class="tile" data-a="${a}" data-v="${v}">${ic(i,22)}<b>${l}</b></button>`).join('')}</div>
   <button class="btn block" style="margin-top:12px" data-a="demo">Erst mal mit Beispieldaten ausprobieren</button></div>`;
@@ -334,6 +351,15 @@ function vProfile(){const p=D.profile,nOk='Notification' in window;
  <div class="card"><div class="row" style="padding:4px 0"><div class="grow"><div class="t">Push-Benachrichtigungen</div><div class="s">${D.settings.push&&D.settings.push.on?'Aktiv · kommen auch bei geschlossener App':isIOS()&&!isInst()?'Erst über „Zum Home-Bildschirm“ installieren':'Erinnerungen auch bei geschlossener App'}</div></div><button class="sw ${D.settings.push&&D.settings.push.on?'on':''}" data-a="pushTog" aria-label="Push-Benachrichtigungen"></button></div>
  ${D.settings.push&&D.settings.push.on?`<div class="li" data-a="pushTest"><div class="av">${ic('bell',18)}</div><div class="grow"><div class="t">Test-Benachrichtigung senden</div><div class="s">Zum Ausprobieren: App danach ruhig schließen</div></div></div>`:''}
  <div class="li" data-a="ics"><div class="av">${ic('cal',18)}</div><div class="grow"><div class="t">Zusätzlich in Handy-Kalender übernehmen</div><div class="s">Optional, als Backup</div></div></div></div>
+ <div class="sec"><h2>Tägliche Check-ins</h2></div>
+ <div class="card">${(()=>{const C=ckS()||{day:{on:false,t:'21:00'},weigh:{on:false,t:'08:00',freq:'daily',wd:1}};return `
+  <div class="row" style="padding:4px 0"><div class="grow"><div class="t">„Wie war dein Tag?“</div><div class="s">Energie, Stimmung, Schlaf kurz antippen</div></div><button class="sw ${C.day.on?'on':''}" data-a="ckTog" data-v="day" aria-label="Tagesfrage an oder aus"></button></div>
+  ${C.day.on?`<div class="row" style="gap:10px;margin:6px 0 12px"><span class="s">Uhrzeit</span><input type="time" data-ck="day.t" value="${C.day.t}" style="flex:1"></div>`:''}
+  <div class="row" style="padding:12px 0 4px;border-top:1px solid var(--line)"><div class="grow"><div class="t">„Schon gewogen?“</div><div class="s">Gewicht eintragen, später oder heute nicht</div></div><button class="sw ${C.weigh.on?'on':''}" data-a="ckTog" data-v="weigh" aria-label="Wiege-Frage an oder aus"></button></div>
+  ${C.weigh.on?`<div class="seg" style="margin:8px 0">${[['daily','Täglich'],['2d','Alle 2 Tage'],['weekly','Wöchentlich']].map(([k,l])=>`<button class="${C.weigh.freq===k?'on':''}" data-a="ckFreq" data-v="${k}">${l}</button>`).join('')}</div>
+   ${C.weigh.freq==='weekly'?`<div style="margin-bottom:8px">${[1,2,3,4,5,6,0].map(d=>`<button class="chip ${C.weigh.wd===d?'on':''}" data-a="ckWd" data-v="${d}" style="min-width:38px;justify-content:center;padding:0 6px;margin-right:3px">${WD.substr(d*2,2)}</button>`).join('')}</div>`:''}
+   <div class="row" style="gap:10px;margin-bottom:6px"><span class="s">Uhrzeit</span><input type="time" data-ck="weigh.t" value="${C.weigh.t}" style="flex:1"></div>`:''}
+  ${(C.day.on||C.weigh.on)&&!(D.settings.push&&D.settings.push.on)?`<p class="note" style="margin-top:8px">Damit die Fragen auch bei geschlossener App kommen, oben Push-Benachrichtigungen einschalten. Sonst erscheinen sie nur beim Öffnen der App.</p>`:''}`})()}</div>
  <div class="sec"><h2>Daten</h2></div>
  <div class="card"><div class="li" data-a="reportPdf"><div class="av">${ic('file',18)}</div><div class="grow"><div class="t">Gesundheitsbericht für den Arzt</div><div class="s">Drucken oder als PDF speichern</div></div></div>
  <div class="li" data-a="export"><div class="grow"><div class="t">Backup exportieren</div><div class="s">Alle Daten als Datei sichern</div></div></div>
@@ -473,6 +499,13 @@ const A={
  rtAdd:()=>{const t=$('#rNew').value;if(!t||document.querySelector(`#rT [data-t="${t}"]`))return;$('#rT').insertAdjacentHTML('beforeend',tChip(t))},
  rtDel:(v,el)=>el.parentElement.remove(),
  swTog:(v,el)=>{el.classList.toggle('on');$('#rBox').style.opacity=el.classList.contains('on')?1:.4},
+ ckTog:v=>{const C=D.settings.ck=D.settings.ck||{day:{on:false,t:'21:00'},weigh:{on:false,t:'08:00',freq:'daily',wd:1}};C[v].on=!C[v].on;save();pushSync();toast(C[v].on?(v==='day'?'Tagesfrage an · '+C.day.t:'Wiege-Frage an · '+C.weigh.t):'Ausgeschaltet');render()},
+ ckFreq:v=>{D.settings.ck.weigh.freq=v;save();pushSync();render()},
+ ckWd:v=>{D.settings.ck.weigh.wd=+v;save();pushSync();render()},
+ ckSet:v=>{const[k,a]=v.split('|'),td=today();D.ci[td]=D.ci[td]||{};D.ci[td][k]=a==='snz'?'snz:'+addMin(nowHM(),60):'skip';save();pushSync();toast(a==='snz'?'Ich frag in 1 Stunde nochmal':'Alles klar, heute nicht mehr');render()},
+ ckWeigh:()=>{const v=num($('#ckW').value);if(!(v>30&&v<300)){toast('Bitte ein gültiges Gewicht eingeben');return}const td=today();D.weights=D.weights.filter(w=>w.d!==td);D.weights.push({d:td,v});(D.ci[td]=D.ci[td]||{}).weigh='done';addLog('Gewicht '+de(v)+' kg',fD(td));save();pushSync();toast('Gespeichert');render()},
+ ckDay:()=>{const e={d:today(),sleep:pickVal('sleep'),energy:pickVal('energy'),mood:pickVal('mood'),sym:$$('[data-sym].on').map(b=>b.dataset.sym),note:''};if(!e.sleep&&!e.energy&&!e.mood&&!e.sym.length){toast('Tippe mindestens einen Wert an');return}
+  const old=D.diary.find(x=>x.d===e.d);D.diary=D.diary.filter(x=>x.d!==e.d);D.diary.push(Object.assign(old||{},e));(D.ci[e.d]=D.ci[e.d]||{}).day='done';save();pushSync();toast('Danke, gespeichert');render()},
  pickForm:(v,el)=>$$('.fchip').forEach(b=>b.classList.toggle('on',b===el)),
  saveIntake:v=>{const n=$('#iN').value.trim();if(!n){toast('Bitte einen Namen eingeben');return}
   const on=$('#rOn').classList.contains('on'),t=$$('#rT [data-t]').map(e=>e.dataset.t).sort(),d=$$('.chip.day.on').map(e=>+e.dataset.day);
@@ -488,7 +521,7 @@ const A={
  snz:v=>{D.done[v]='snz:'+addMin(nowHM(),30);S.push=null;save();toast('Erinnere dich in 30 Minuten');render();pushSync()},
  pushX:()=>{S.push=null;render()},
  logWeight:()=>sheet(`<h2>Gewicht eintragen</h2><div class="f2" style="margin-top:14px"><label class="field"><span>Gewicht (kg)</span><input id="wv" inputmode="decimal" placeholder="85,0"></label><label class="field"><span>Körperfett % (optional)</span><input id="wk" inputmode="decimal" placeholder="15"></label></div><label class="field"><span>Datum</span><input type="date" id="wd" value="${today()}"></label><button class="btn pri block" data-a="saveW">Speichern</button>`),
- saveW:()=>{const v=num($('#wv').value),k=num($('#wk').value),d=$('#wd').value||today();if(!(v>30&&v<300)){toast('Bitte ein gültiges Gewicht eingeben');return}D.weights=D.weights.filter(w=>w.d!==d);D.weights.push({d,v,...(k&&k>2&&k<70?{kfa:k}:{})});addLog('Gewicht '+de(v)+' kg',fD(d));save();close();toast('Gespeichert');render()},
+ saveW:()=>{const v=num($('#wv').value),k=num($('#wk').value),d=$('#wd').value||today();if(!(v>30&&v<300)){toast('Bitte ein gültiges Gewicht eingeben');return}D.weights=D.weights.filter(w=>w.d!==d);D.weights.push({d,v,...(k&&k>2&&k<70?{kfa:k}:{})});addLog('Gewicht '+de(v)+' kg',fD(d));save();pushSync();close();toast('Gespeichert');render()},
  delW:v=>{if(!confirmTwice('w'+v,'Nochmal tippen zum Löschen'))return;D.weights=D.weights.filter(w=>w.d!==v);save();render()},
  logBp:()=>sheet(`<h2>Blutdruck & Puls</h2><p class="note" style="margin:4px 0 14px">Am besten sitzend, nach 5 Minuten Ruhe, am Oberarm.</p><div class="f2"><label class="field"><span>Oberer Wert</span><input id="bS" inputmode="numeric" placeholder="128"></label><label class="field"><span>Unterer Wert</span><input id="bD" inputmode="numeric" placeholder="82"></label></div><label class="field"><span>Puls (optional)</span><input id="bH" inputmode="numeric" placeholder="63"></label><button class="btn pri block" data-a="saveBp">Speichern</button>`),
  saveBp:()=>{const a=num($('#bS').value),b=num($('#bD').value),h=num($('#bH').value);if(!(a>60&&a<260&&b>30&&b<160)){toast('Bitte beide Werte eingeben');return}
@@ -496,7 +529,7 @@ const A={
   if(a>=180||b>=110){sheet(`<div class="card warn"><div class="lbl">Sehr hoher Blutdruck</div><p style="margin-top:6px">Werte ab 180/110 mmHg sollten zeitnah ärztlich abgeklärt werden. Bei Brustschmerz, Atemnot, Seh- oder Sprachstörungen sofort <b>112</b> anrufen. Sonst: Hausarzt oder <b>116 117</b>.</p></div><button class="btn block" data-a="close">Verstanden</button>`);render();return}
   close();toast(a>=140||b>=90?'Gespeichert · Wert erhöht, im Blick behalten':'Gespeichert');render()},
  saveDiary:()=>{const e={d:today(),sleep:pickVal('sleep'),energy:pickVal('energy'),mood:pickVal('mood'),stress:pickVal('stress'),libido:pickVal('libido'),sym:$$('[data-sym].on').map(b=>b.dataset.sym),note:($('#dNote')||{}).value?.trim()||''};
-  if(!e.sleep&&!e.energy&&!e.mood&&!e.sym.length&&!e.note){toast('Wähle mindestens einen Wert');return}D.diary=D.diary.filter(x=>x.d!==e.d);D.diary.push(e);save();toast('Tagebuch gespeichert');render()},
+  if(!e.sleep&&!e.energy&&!e.mood&&!e.sym.length&&!e.note){toast('Wähle mindestens einen Wert');return}D.diary=D.diary.filter(x=>x.d!==e.d);D.diary.push(e);save();pushSync();toast('Tagebuch gespeichert');render()},
  addLab:()=>{labRows=0;sheet(`<h2>Blutwerte eintragen</h2><p class="note" style="margin:4px 0 14px">Übertrag die Werte von deinem Befund. Die Referenz ist vorausgefüllt, bitte mit dem Bereich deines Labors abgleichen.</p>
   <div class="f2"><label class="field"><span>Datum der Blutabnahme</span><input type="date" id="lD" value="${today()}"></label><label class="field"><span>Labor / Praxis (optional)</span><input id="lL" placeholder="z. B. Hausarzt"></label></div>
   <div id="lRows">${['hkt','ldl','hdl','alt','krea','vd'].map(labRow).join('')}</div>
@@ -539,6 +572,7 @@ const A={
 const pend={};function confirmTwice(k,msg){if(pend[k]&&Date.now()-pend[k]<3000){delete pend[k];return true}pend[k]=Date.now();toast(msg);return false}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.tagName==='BUTTON')e.preventDefault();const f=A[el.dataset.a];if(f)f(el.dataset.v,el,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.ck&&/^\d{2}:\d{2}$/.test(t.value)){const[k,f]=t.dataset.ck.split('.');D.settings.ck[k][f]=t.value;save();pushSync();toast('Uhrzeit gespeichert: '+t.value)}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();checkReminders();pushSync()}});
 render();setTimeout(checkReminders,1200);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;location.reload()})}
