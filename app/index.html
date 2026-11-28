@@ -218,6 +218,14 @@ label.li{cursor:pointer}
 .hm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:340px}.hm i{aspect-ratio:1;border-radius:5px;display:block}.hm i.e{visibility:hidden}.hm .hh{font-size:10px;color:var(--dim);text-align:center}
 .bars{display:flex;align-items:flex-end;gap:6px;height:110px}.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0}.bb{width:100%;border-radius:6px}.bv{font-size:11px}.bl{font-size:9px;color:var(--dim);white-space:nowrap;overflow:hidden}
 .seg button{font-size:12.5px}
+#tour{position:fixed;inset:0;z-index:100;pointer-events:none}
+.tsh{position:fixed;background:rgba(0,0,0,.74);pointer-events:auto}
+.tring{position:fixed;border:2px solid var(--acc);border-radius:16px;box-shadow:0 0 0 4px rgba(46,242,196,.25),0 0 24px rgba(46,242,196,.5);pointer-events:none;animation:tp 1.3s ease-in-out infinite}
+@keyframes tp{50%{box-shadow:0 0 0 10px rgba(46,242,196,.08),0 0 34px rgba(46,242,196,.7)}}
+.tblock{position:fixed;pointer-events:auto}
+.tbub{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));background:#181c1f;border:1px solid #2c3438;border-radius:20px;padding:16px;pointer-events:auto;box-shadow:0 20px 60px #000;animation:tf .3s ease both}
+@keyframes tf{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.tring,.tbub{animation:none}}
 </style>
 </head>
 <body>
@@ -226,6 +234,6 @@ label.li{cursor:pointer}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="print" class="rep"></div>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

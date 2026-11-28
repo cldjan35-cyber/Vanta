@@ -177,9 +177,9 @@ function vTraining(){const ws=wSorted(),tw=wkStart(today()),lw=isoD(new Date(Dat
  let h=head('Training','Dein Trainingstagebuch');
  if(D.active)h+=`<div class="card info row" data-a="go" data-v="workout" style="cursor:pointer"><div class="av">${ic('dumb',18)}</div><div class="grow"><div class="t">Training läuft: ${esc(D.active.name)}</div><div class="s">Tippen zum Weitermachen</div></div><button class="btn sm pri">Weiter</button></div>`;
  h+=`<div class="sec"><h2>Training starten</h2><button class="link" data-a="editPlan" data-v="new">+ Plan</button></div>`;
- if(D.plans.length)h+=`<div class="tiles">${D.plans.map(p=>`<button class="tile" data-a="startWo" data-v="${p.id}">${ic('dumb',22)}<span><b>${esc(p.name)}</b><span class="s" style="display:block">${p.ex.length} Übungen · ${lastOf(p.id)}</span></span></button>`).join('')}<button class="tile" data-a="startWo" data-v="free" style="color:var(--mute)">${ic('plus',22)}<span><b>Freies Training</b><span class="s" style="display:block">ohne Plan</span></span></button></div>
+ if(D.plans.length)h+=`<div class="tiles" id="tStart">${D.plans.map(p=>`<button class="tile" data-a="startWo" data-v="${p.id}">${ic('dumb',22)}<span><b>${esc(p.name)}</b><span class="s" style="display:block">${p.ex.length} Übungen · ${lastOf(p.id)}</span></span></button>`).join('')}<button class="tile" data-a="startWo" data-v="free" style="color:var(--mute)">${ic('plus',22)}<span><b>Freies Training</b><span class="s" style="display:block">ohne Plan</span></span></button></div>
   <div style="margin-top:8px">${D.plans.map(p=>`<button class="chip" data-a="editPlan" data-v="${p.id}" style="margin-bottom:6px">${esc(p.name)} bearbeiten</button>`).join('')}</div>`;
- else h+=`<div class="card"><p style="font-size:14px">Leg deinen Trainingsplan an, also die Übungen, die du immer machst. Oder nimm eine Vorlage und passe sie an:</p><div style="margin-top:12px">${Object.keys(TPLS).map(k=>`<button class="chip" data-a="editPlan" data-v="tpl:${k}">${k}</button>`).join('')}</div><div class="row" style="margin-top:4px;gap:8px"><button class="btn sm pri" data-a="editPlan" data-v="new">Eigenen Plan erstellen</button><button class="btn sm" data-a="startWo" data-v="free">Ohne Plan starten</button></div></div>`;
+ else h+=`<div class="card" id="tStart"><p style="font-size:14px">Leg deinen Trainingsplan an, also die Übungen, die du immer machst. Oder nimm eine Vorlage und passe sie an:</p><div style="margin-top:12px">${Object.keys(TPLS).map(k=>`<button class="chip" data-a="editPlan" data-v="tpl:${k}">${k}</button>`).join('')}</div><div class="row" style="margin-top:4px;gap:8px"><button class="btn sm pri" data-a="editPlan" data-v="new">Eigenen Plan erstellen</button><button class="btn sm" data-a="startWo" data-v="free">Ohne Plan starten</button></div></div>`;
  if(ws.length)h+=`<div class="sec"><h2>Diese Woche</h2><span class="s">ab ${fDs(tw)}</span></div><div class="card"><div class="row" style="align-items:flex-start"><div class="grow"><div class="s">Trainings</div><div class="v">${W1.length}${W0.length?` <small class="s">Vorwoche ${W0.length}</small>`:''}</div></div><div class="grow"><div class="s">Volumen</div><div class="v">${tons(v1)}</div>${v0?`<div class="s" style="color:${v1>=v0?ACC:LO}">${v1>=v0?'▲':'▼'} ${de(Math.abs(v1-v0)/v0*100,0)} % zur Vorwoche</div>`:''}</div><div><div class="s">Rekorde</div><div class="v">${pr1}</div></div></div></div>`;
  if(exN.length)h+=`<div class="sec"><h2>Steigerung pro Übung</h2></div><div class="card">${exN.map(n=>{const H=exHist(n),a=H[H.length-1],b=H[H.length-2];let tr='',col='var(--mute)';if(a&&b){const dw=(a.best.w||0)-(b.best.w||0),dr=a.best.r-b.best.r;if(a.sc>b.sc+.01){col=ACC;tr='▲ '+(dw>0?'+'+de(dw)+' kg':dr>0?'+'+dr+' Wdh':'besser')}else if(a.sc<b.sc-.01){col=LO;tr='▼ weniger'}else tr='= gleich'}return `<div class="li" data-a="exSheet" data-v="${esc(n)}"><div class="grow"><div class="t">${esc(n)}</div><div class="s">Bester Satz zuletzt: ${a?setTxt(a.best):'–'}</div></div><span class="s" style="color:${col};white-space:nowrap">${tr}</span></div>`}).join('')}</div>`;
  if(ws.length)h+=`<div class="sec"><h2>Verlauf</h2></div><div class="card">${ws.slice().reverse().slice(0,15).map(w=>`<div class="li" data-a="woSheet" data-v="${w.id}"><div class="av">${ic('dumb',18)}</div><div class="grow"><div class="t">${esc(w.name)}</div><div class="s">${fD(w.d)} · ${wSets(w)} Sätze · ${tons(wVol(w))}${w.prs?` · ${w.prs} Rekord${w.prs>1?'e':''}`:''}</div></div></div>`).join('')}</div>`;
@@ -217,6 +217,49 @@ function woSheet(id){const w=D.workouts.find(x=>x.id===id);if(!w)return;
  ${w.note?`<p class="note" style="margin-top:10px">${esc(w.note)}</p>`:''}<button class="btn danger block" style="margin-top:14px" data-a="delWo" data-v="${w.id}">Training löschen</button>`)}
 setInterval(()=>{const t=document.getElementById('woT');if(t&&D.active)t.textContent=Math.max(0,Math.round((Date.now()-Date.parse(D.active.ts))/60000))+' min'},30000);
 document.addEventListener('input',e=>{const t=e.target;if(!D.active)return;if(t.dataset.set){const[i,j,f]=t.dataset.set.split('.'),x=D.active.ex[+i]&&D.active.ex[+i].sets[+j];if(!x)return;x[f]=num(t.value);if(x.done&&!(x.r>0))x.done=false;save()}else if('wnote' in t.dataset){D.active.note=t.value;save()}});
+
+/* ---------- App-Tour ---------- */
+const TOUR=[
+ {v:'home',sel:'.fab',tap:1,t:'Schnell erfassen',x:'Über den Plus-Button erfasst du alles mit zwei Fingertipps. Tippe jetzt drauf.'},
+ {sel:'#sheet .tiles',t:'Was willst du eintragen?',x:'Training, Einnahme, Gewicht, Blutdruck, Tagebuch oder Blutwerte. Einfach antippen, wenn du es brauchst.',close:1},
+ {v:'home',sel:'nav.tabs [data-v=training]',tap:1,t:'Training',x:'Hier ist dein Trainingstagebuch. Tippe auf „Training“.'},
+ {v:'training',sel:'#tStart',t:'Plan anlegen & starten',x:'Leg deinen Plan mit deinen festen Übungen an oder nimm eine Vorlage. Beim Training siehst du in grau, was du letztes Mal geschafft hast. Ein Tipp auf ✓ übernimmt die Werte, neue Rekorde werden automatisch erkannt.'},
+ {v:'training',sel:'nav.tabs [data-v=tracker]',tap:1,t:'Tracker',x:'Weiter geht’s zu deinen Einnahmen. Tippe auf „Tracker“.'},
+ {v:'tracker',tt:'intake',sel:'#sc .btn.pri[data-a=editIntake]',t:'Einnahmen & Erinnerungen',x:'Hier legst du Supplements oder Medikamente an: Name, Menge, Form und Uhrzeit. Zur Uhrzeit wirst du erinnert und hakst sie auf dem Home-Screen ab. Mit dem Schalter pausierst du eine Erinnerung.'},
+ {v:'tracker',tt:'intake',sel:'[data-a=tt][data-v=stats]',tap:1,t:'Rückblick',x:'Wie zuverlässig warst du, wie hast du dich gesteigert? Tippe auf „Rückblick“.'},
+ {v:'tracker',tt:'stats',sel:'#perSeg',t:'Dein Verlauf',x:'Wähle 7 Tage bis 12 Monate. Du siehst, wie viel Prozent deiner Einnahmen du abgehakt hast, deine Trainings pro Woche und deine Steigerung pro Übung.'},
+ {v:'tracker',sel:'nav.tabs [data-v=health]',tap:1,t:'Health',x:'Jetzt zu Blutwerten und Tagebuch. Tippe auf „Health“.'},
+ {v:'health',sel:'#hSeg',t:'Blutwerte, Tagebuch, Wissen',x:'Unter Blutwerte trägst du deine Befunde ein und siehst den Verlauf mit dem Referenzbereich deines Labors. Im Tagebuch erfasst du Befinden und Blutdruck. Unter Wissen ist jeder Wert einfach erklärt.'},
+ {v:'health',sel:'nav.tabs [data-v=profile]',tap:1,t:'Profil',x:'Zum Schluss die Einstellungen. Tippe auf „Profil“.'},
+ {v:'profile',sel:'#pushCard',t:'Push-Benachrichtigungen',x:'Schalte das ein, damit Erinnerungen auch bei geschlossener App kommen.'},
+ {v:'profile',sel:'#ckCard',t:'Tägliche Check-ins',x:'Auf Wunsch fragt dich die App abends, wie dein Tag war, und morgens, ob du dich schon gewogen hast: täglich, alle 2 Tage oder wöchentlich.'},
+ {v:'profile',sel:'[data-a=export]',t:'Backup',x:'Deine Daten liegen nur auf deinem Handy. Mach ab und zu ein Backup, vor allem vor einem Handywechsel.'},
+ {v:'profile',sel:null,t:'Fertig!',x:'Du kennst jetzt alles Wichtige. Die Tour findest du jederzeit wieder unter Profil → Hilfe & Tour.',end:1}
+];
+const TOPICS=[['Schnell erfassen',[0,1]],['Training',[2,3]],['Einnahmen & Erinnerungen',[4,5]],['Rückblick',[4,6,7]],['Blutwerte & Tagebuch',[8,9]],['Einstellungen & Backup',[10,11,12,13]]];
+let T=null;
+function tourStart(list){close();T={st:[...list],i:0};tourShow()}
+function tourEnd(){T=null;const o=$('#tour');if(o)o.remove()}
+function tourShow(){const st=TOUR[T.st[T.i]];if(!st)return tourEnd();
+ let need=false;if(st.v&&!st.tap&&S.v!==st.v){S.v=st.v;need=true}if(st.v&&st.tap&&!st.sel.startsWith('nav')&&S.v!==st.v){S.v=st.v;need=true}
+ if(st.tt&&S.tt!==st.tt){S.tt=st.tt;need=true}if(st.v==='health'&&S.ht!=='labs'&&st.sel==='#hSeg'){}
+ if(need)render();setTimeout(tourPlace,need?380:120)}
+function tourPlace(){if(!T)return;const st=TOUR[T.st[T.i]],el=st.sel&&document.querySelector(st.sel);
+ if(st.sel&&!el){T.i++;return tourShow()}
+ if(el){const sc=el.closest('.scroller')||el.closest('.sheet');if(sc){const r=el.getBoundingClientRect(),sr=sc.getBoundingClientRect();if(r.top<sr.top+60||r.bottom>sr.bottom-110)sc.scrollTop+=r.top-sr.top-(sr.height-r.height)/2}}
+ setTimeout(()=>{if(!T)return;let o=$('#tour');if(!o){o=document.createElement('div');o.id='tour';document.body.appendChild(o)}
+  const W=innerWidth,H=innerHeight,pad=8;let r=el?el.getBoundingClientRect():{left:W/2,top:H/2,right:W/2,bottom:H/2,width:0,height:0};
+  const x1=Math.max(0,r.left-pad),y1=Math.max(0,r.top-pad),x2=Math.min(W,r.right+pad),y2=Math.min(H,r.bottom+pad);
+  const below=el?(r.top+r.bottom)/2<H*.5:false,n=T.i+1,tot=T.st.length;
+  o.innerHTML=`<div class="tsh" style="left:0;top:0;width:100%;height:${y1}px"></div><div class="tsh" style="left:0;top:${y2}px;width:100%;bottom:0"></div><div class="tsh" style="left:0;top:${y1}px;width:${x1}px;height:${y2-y1}px"></div><div class="tsh" style="left:${x2}px;top:${y1}px;right:0;height:${y2-y1}px"></div>
+  ${el?`<div class="tring" style="left:${x1}px;top:${y1}px;width:${x2-x1}px;height:${y2-y1}px"></div>${st.tap?'':`<div class="tblock" style="left:${x1}px;top:${y1}px;width:${x2-x1}px;height:${y2-y1}px"></div>`}`:''}
+  <div class="tbub" role="dialog" aria-live="polite" style="${el?(below?`top:${y2+14}px`:`bottom:${H-y1+14}px`):'top:50%;transform:translate(-50%,-50%)'}"><div class="row"><span class="s grow">${n} / ${tot}</span><button class="link" data-t="x" style="color:var(--mute)">Beenden</button></div>
+  <h3 style="margin:6px 0 6px">${st.t}</h3><p style="font-size:14px;color:#c9d2d0">${st.x}</p>
+  <div class="row" style="margin-top:14px;gap:8px">${T.i>0&&!st.end?`<button class="btn sm" data-t="b">Zurück</button>`:''}<span class="grow"></span>${st.tap?`<span class="s" style="color:var(--acc)">Tippe auf die leuchtende Stelle</span>`:`<button class="btn sm pri" data-t="n">${st.end?'Los geht’s':'Weiter'}</button>`}</div></div>`},el?260:0)}
+function tourNext(){if(!T)return;const st=TOUR[T.st[T.i]];if(st.close)close();if(st.end){tourEnd();S.v='home';render();return}T.i++;if(T.i>=T.st.length){tourEnd();toast('Thema erklärt ✓');return}tourShow()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&T){e.preventDefault();e.stopPropagation();const k=b.dataset.t;if(k==='x'){close();tourEnd()}else if(k==='n')tourNext();else if(k==='b'){let j=T.i-1;while(j>0&&TOUR[T.st[j]].tap&&TOUR[T.st[j]].sel==='#sheet .tiles')j--;T.i=Math.max(0,j);if(TOUR[T.st[T.i]].tap&&TOUR[T.st[T.i]].sel==='.fab')close();tourShow()}return}
+ if(!T)return;const st=TOUR[T.st[T.i]];if(st&&st.tap){const el=document.querySelector(st.sel);if(el&&el.contains(e.target)){const o=$('#tour');if(o)o.innerHTML='';setTimeout(tourNext,60)}}},true);
+addEventListener('resize',()=>{if(T)tourPlace()});
 
 /* ---------- Ansichten ---------- */
 function stat(l,v,u,d,cfg,a){return `<div class="card" data-a="${a}" style="cursor:pointer"><div class="lbl">${l}</div><div class="num">${v}<small>${u}</small></div><div class="delta">${d}</div>${cfg&&cfg.s[0].v.length>1?chart(cfg,'mini'):''}</div>`}
@@ -300,7 +343,7 @@ function vStats(){const P=S.per,days=rangeDays(P),prev=rangeDays(P,P),A=adhOf(da
  const exN=[...new Set(WP.flatMap(w=>w.ex.map(e=>e.n)))].map(n=>{const H=exHist(n).filter(h=>h.d>=from);return H.length>1?{n,a:H[0],b:H[H.length-1]}:null}).filter(Boolean).sort((x,y)=>(y.b.sc-y.a.sc)-(x.b.sc-x.a.sc));
  const Wt=[...D.weights].sort((a,b)=>a.d<b.d?-1:1).filter(w=>w.d>=from),B=D.bp.filter(b=>b.ts.slice(0,10)>=from),B0=D.bp.filter(b=>b.ts.slice(0,10)>=prev[0]&&b.ts.slice(0,10)<from),avg=(L,k)=>L.length?L.reduce((a,x)=>a+x[k],0)/L.length:null;
  const Dy=D.diary.filter(d=>d.d>=from&&d.energy),Dy0=D.diary.filter(d=>d.d>=prev[0]&&d.d<from&&d.energy);
- return `<div class="seg" style="margin-top:0">${[[7,'7 Tage'],[30,'30 Tage'],[90,'3 Monate'],[365,'12 Monate']].map(([k,l])=>`<button class="${P===k?'on':''}" data-a="per" data-v="${k}">${l}</button>`).join('')}</div>
+ return `<div class="seg" id="perSeg" style="margin-top:0">${[[7,'7 Tage'],[30,'30 Tage'],[90,'3 Monate'],[365,'12 Monate']].map(([k,l])=>`<button class="${P===k?'on':''}" data-a="per" data-v="${k}">${l}</button>`).join('')}</div>
  <div class="card"><div class="lbl">Einnahmen abgehakt</div>${A.n?`<div class="num" style="margin-top:4px">${A.pct}<small>%</small></div><div class="s">${A.k} von ${A.n} Erinnerungen erledigt</div>${cmp(A.pct,A0.pct,' %','up')}
   <div class="hm" style="margin-top:14px">${['M','D','M','D','F','S','S'].map(x=>`<span class="hh">${x}</span>`).join('')}${'<i class="e"></i>'.repeat(off)}${hd.map(d=>{const a=dayAdh(d);return `<i style="background:${col(a)}" title="${fD(d)}: ${a.n?a.k+'/'+a.n:'keine'}"></i>`}).join('')}</div>
   ${P>=90?`<p class="s" style="margin-top:6px">Kalender: letzte ${hd.length} Tage</p><div class="bars" style="margin-top:12px;height:100px">${(()=>{const M={};days.forEach(d=>{const a=dayAdh(d),k=d.slice(0,7);(M[k]=M[k]||[0,0]);M[k][0]+=a.n;M[k][1]+=a.k});return Object.entries(M).filter(([,v])=>v[0]).slice(-12).map(([k,v])=>{const pc=Math.round(v[1]/v[0]*100);return `<div class="bc"><div class="bv">${pc}%</div><div class="bb" style="height:${pc*.6+2}px;background:${pc>=80?ACC:pc>=50?'#1f8f74':LO}"></div><div class="bl">${['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'][+k.slice(5)-1]}</div></div>`}).join('')})()}</div><p class="s" style="margin-top:6px">Pro Monat</p>`:''}
@@ -337,7 +380,7 @@ function vDiary(){const td=D.diary.find(x=>x.d===today())||{},B=[...D.bp].sort((
  <div class="card"><div class="lbl">Energie & Stimmung</div>${chart({x:Dy.map(d=>fDs(d.d)),s:[{v:Dy.map(d=>d.energy||3),col:LO},{v:Dy.map(d=>d.mood||3),col:'#b8a6ff'}]})}${Dy.length>1?`<div class="legend"><span><i style="background:${LO}"></i>Energie</span><span><i style="background:#b8a6ff"></i>Stimmung</span></div>`:''}</div>
  ${sy.length?`<div class="sec"><h2>Beschwerden</h2></div><div class="card">${sy.map(d=>`<div class="li" style="cursor:default"><div class="grow"><div class="t">${esc(d.sym.join(', '))}</div>${d.note?`<div class="s">${esc(d.note)}</div>`:''}</div><span class="s">${fDs(d.d)}</span></div>`).join('')}</div>`:''}
  <p class="note" style="margin:8px 4px">Zeitliche Zusammenhänge mit Einnahmen sind kein Beweis für eine Ursache.</p>`}
-function vHealth(){const seg=`<div class="seg">${[['labs','Blutwerte'],['diary','Tagebuch'],['info','Wissen']].map(([k,l])=>`<button class="${S.ht===k?'on':''}" data-a="ht" data-v="${k}">${l}</button>`).join('')}</div>`;
+function vHealth(){const seg=`<div class="seg" id="hSeg">${[['labs','Blutwerte'],['diary','Tagebuch'],['info','Wissen']].map(([k,l])=>`<button class="${S.ht===k?'on':''}" data-a="ht" data-v="${k}">${l}</button>`).join('')}</div>`;
  return head('Health','Blutwerte, Tagebuch & Wissen')+seg+(S.ht==='labs'?vLabs():S.ht==='diary'?vDiary():vInfo())}
 function vInfo(){const q=S.q.toLowerCase(),L=MK.filter(m=>!q||m.n.toLowerCase().includes(q)||m.g.toLowerCase().includes(q)),mine=new Set(latest().map(m=>m.k));
  return `<div class="card warn"><div class="lbl">Wann sofort Hilfe holen?</div><p style="margin-top:6px;font-size:14px">Bei Brustschmerzen, Atemnot, Lähmungen, plötzlichen Seh- oder Sprachstörungen oder Bewusstlosigkeit: <b>Notruf 112</b>. Bei nicht akuten Beschwerden außerhalb der Sprechzeiten: <b>116 117</b> (ärztlicher Bereitschaftsdienst).</p></div>
@@ -348,11 +391,11 @@ function vInfo(){const q=S.q.toLowerCase(),L=MK.filter(m=>!q||m.n.toLowerCase().
 function vProfile(){const p=D.profile,nOk='Notification' in window;
  return head('Profil','Einstellungen & Daten')+`<div class="card row" data-a="editProfile" style="cursor:pointer"><div class="av" style="width:56px;height:56px;font-size:18px">${esc((p.name||'?').slice(0,2).toUpperCase())}</div><div class="grow"><h2>${esc(p.name||'Ohne Namen')}</h2><div class="s">${[p.age&&p.age+' Jahre',p.height&&p.height+' cm',p.goals&&p.goals.join(', ')].filter(Boolean).join(' · ')||'Profil ergänzen'}</div></div></div>
  <div class="sec"><h2>Erinnerungen</h2></div>
- <div class="card"><div class="row" style="padding:4px 0"><div class="grow"><div class="t">Push-Benachrichtigungen</div><div class="s">${D.settings.push&&D.settings.push.on?'Aktiv · kommen auch bei geschlossener App':isIOS()&&!isInst()?'Erst über „Zum Home-Bildschirm“ installieren':'Erinnerungen auch bei geschlossener App'}</div></div><button class="sw ${D.settings.push&&D.settings.push.on?'on':''}" data-a="pushTog" aria-label="Push-Benachrichtigungen"></button></div>
+ <div class="card" id="pushCard"><div class="row" style="padding:4px 0"><div class="grow"><div class="t">Push-Benachrichtigungen</div><div class="s">${D.settings.push&&D.settings.push.on?'Aktiv · kommen auch bei geschlossener App':isIOS()&&!isInst()?'Erst über „Zum Home-Bildschirm“ installieren':'Erinnerungen auch bei geschlossener App'}</div></div><button class="sw ${D.settings.push&&D.settings.push.on?'on':''}" data-a="pushTog" aria-label="Push-Benachrichtigungen"></button></div>
  ${D.settings.push&&D.settings.push.on?`<div class="li" data-a="pushTest"><div class="av">${ic('bell',18)}</div><div class="grow"><div class="t">Test-Benachrichtigung senden</div><div class="s">Zum Ausprobieren: App danach ruhig schließen</div></div></div>`:''}
  <div class="li" data-a="ics"><div class="av">${ic('cal',18)}</div><div class="grow"><div class="t">Zusätzlich in Handy-Kalender übernehmen</div><div class="s">Optional, als Backup</div></div></div></div>
  <div class="sec"><h2>Tägliche Check-ins</h2></div>
- <div class="card">${(()=>{const C=ckS()||{day:{on:false,t:'21:00'},weigh:{on:false,t:'08:00',freq:'daily',wd:1}};return `
+ <div class="card" id="ckCard">${(()=>{const C=ckS()||{day:{on:false,t:'21:00'},weigh:{on:false,t:'08:00',freq:'daily',wd:1}};return `
   <div class="row" style="padding:4px 0"><div class="grow"><div class="t">„Wie war dein Tag?“</div><div class="s">Energie, Stimmung, Schlaf kurz antippen</div></div><button class="sw ${C.day.on?'on':''}" data-a="ckTog" data-v="day" aria-label="Tagesfrage an oder aus"></button></div>
   ${C.day.on?`<div class="row" style="gap:10px;margin:6px 0 12px"><span class="s">Uhrzeit</span><input type="time" data-ck="day.t" value="${C.day.t}" style="flex:1"></div>`:''}
   <div class="row" style="padding:12px 0 4px;border-top:1px solid var(--line)"><div class="grow"><div class="t">„Schon gewogen?“</div><div class="s">Gewicht eintragen, später oder heute nicht</div></div><button class="sw ${C.weigh.on?'on':''}" data-a="ckTog" data-v="weigh" aria-label="Wiege-Frage an oder aus"></button></div>
@@ -360,6 +403,8 @@ function vProfile(){const p=D.profile,nOk='Notification' in window;
    ${C.weigh.freq==='weekly'?`<div style="margin-bottom:8px">${[1,2,3,4,5,6,0].map(d=>`<button class="chip ${C.weigh.wd===d?'on':''}" data-a="ckWd" data-v="${d}" style="min-width:38px;justify-content:center;padding:0 6px;margin-right:3px">${WD.substr(d*2,2)}</button>`).join('')}</div>`:''}
    <div class="row" style="gap:10px;margin-bottom:6px"><span class="s">Uhrzeit</span><input type="time" data-ck="weigh.t" value="${C.weigh.t}" style="flex:1"></div>`:''}
   ${(C.day.on||C.weigh.on)&&!(D.settings.push&&D.settings.push.on)?`<p class="note" style="margin-top:8px">Damit die Fragen auch bei geschlossener App kommen, oben Push-Benachrichtigungen einschalten. Sonst erscheinen sie nur beim Öffnen der App.</p>`:''}`})()}</div>
+ <div class="sec"><h2>Hilfe & Tour</h2></div>
+ <div class="card"><button class="btn pri block" data-a="tourAll">App-Tour starten</button><p class="s" style="margin:12px 0 8px">Oder nur ein Thema:</p>${TOPICS.map(([l],i)=>`<button class="chip" data-a="tourTopic" data-v="${i}">${l}</button>`).join('')}</div>
  <div class="sec"><h2>Daten</h2></div>
  <div class="card"><div class="li" data-a="reportPdf"><div class="av">${ic('file',18)}</div><div class="grow"><div class="t">Gesundheitsbericht für den Arzt</div><div class="s">Drucken oder als PDF speichern</div></div></div>
  <div class="li" data-a="export"><div class="grow"><div class="t">Backup exportieren</div><div class="s">Alle Daten als Datei sichern</div></div></div>
@@ -460,7 +505,7 @@ const A={
  pick:(v,el)=>el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el)),
  ob:()=>{S.ob++;render()},obC:(v,el)=>{S.obC[v]=el.checked;render()},
  goal:(v,el)=>{S.goals.includes(v)?S.goals.splice(S.goals.indexOf(v),1):S.goals.push(v);el.classList.toggle('on')},
- obDone:()=>{const w=num($('#oW').value);D.profile={name:$('#oN').value.trim(),age:num($('#oA').value),sex:$('#oS').value,height:num($('#oH').value),goals:[...S.goals],created:new Date().toISOString()};if(w&&w>30&&w<300)D.weights.push({d:today(),v:w});save();render()},
+ obDone:()=>{const w=num($('#oW').value);D.profile={name:$('#oN').value.trim(),age:num($('#oA').value),sex:$('#oS').value,height:num($('#oH').value),goals:[...S.goals],created:new Date().toISOString()};if(w&&w>30&&w<300)D.weights.push({d:today(),v:w});save();render();setTimeout(()=>sheet(`<h2>Kurze Tour durch die App?</h2><p style="margin:8px 0 16px;color:var(--mute)">Ca. 1 Minute. Wir zeigen dir, wo du was findest, und du tippst selbst mit. Du kannst sie jederzeit unter Profil → Hilfe & Tour wiederholen.</p><button class="btn pri block" data-a="tourAll">Ja, zeig mir alles</button><button class="btn block" style="margin-top:8px" data-a="close">Später</button>`),300)},
  iosX:()=>{D.settings.iosHint=true;save();render()},
  demo:()=>{const st=D.settings;demo();D.settings=st;save();pushSync();toast('Beispieldaten geladen');render()},
  clearDemo:()=>{const p=D.profile,st=D.settings;D=blank();D.profile=p;D.settings=st;pushSync();save();toast('Beispieldaten entfernt');render()},
@@ -499,6 +544,7 @@ const A={
  rtAdd:()=>{const t=$('#rNew').value;if(!t||document.querySelector(`#rT [data-t="${t}"]`))return;$('#rT').insertAdjacentHTML('beforeend',tChip(t))},
  rtDel:(v,el)=>el.parentElement.remove(),
  swTog:(v,el)=>{el.classList.toggle('on');$('#rBox').style.opacity=el.classList.contains('on')?1:.4},
+ tourAll:()=>tourStart(TOUR.map((_,i)=>i)),tourTopic:v=>{const[l,L]=TOPICS[+v];tourStart(L)},
  ckTog:v=>{const C=D.settings.ck=D.settings.ck||{day:{on:false,t:'21:00'},weigh:{on:false,t:'08:00',freq:'daily',wd:1}};C[v].on=!C[v].on;save();pushSync();toast(C[v].on?(v==='day'?'Tagesfrage an · '+C.day.t:'Wiege-Frage an · '+C.weigh.t):'Ausgeschaltet');render()},
  ckFreq:v=>{D.settings.ck.weigh.freq=v;save();pushSync();render()},
  ckWd:v=>{D.settings.ck.weigh.wd=+v;save();pushSync();render()},
